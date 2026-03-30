@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Nuvem Etérea | Chuva de Caracteres</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background: #000000;
+            min-height: 100vh;
+            font-family: 'Cormorant Garamond', 'Times New Roman', 'Playfair Display', 'Georgia', serif;
+            overflow: hidden;
+            position: relative;
+            cursor: none;
+        }
+
+        /* Container principal */
+        .scene {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        /* Camada da nuvem - realista, sem olhos */
+        .cloud-container {
+            position: absolute;
+            top: 6%;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            pointer-events: none;
+            z-index: 20;
+            filter: drop-shadow(0 15px 35px rgba(0,0,0,0.3));
+            transition: transform 0.1s ease-out;
+        }
+
+        .cloud {
+            background: #ffffff;
+            width: 380px;
+            height: 160px;
+            border-radius: 200px;
+            position: relative;
+            box-shadow: 0 0 50px rgba(255,255,255,0.25), 0 20px 40px rgba(0,0,0,0.2);
+            transition: filter 0.3s ease;
+        }
+
+        /* Bolhas realistas da nuvem */
+        .cloud .cloud-lump {
+            position: absolute;
+            background: #ffffff;
+            border-radius: 50%;
+            box-shadow: inset -5px -8px 15px rgba(0,0,0,0.05), inset 8px 5px 20px rgba(255,255,255,0.8);
+        }
+
+        .cloud-lump-1 {
+            width: 110px;
+            height: 110px;
+            top: -55px;
+            left: 20px;
+        }
+
+        .cloud-lump-2 {
+            width: 90px;
+            height: 90px;
+            top: -40px;
+            left: 100px;
+        }
+
+        .cloud-lump-3 {
+            width: 130px;
+            height: 130px;
+            top: -70px;
+            left: 170px;
+        }
+
+        .cloud-lump-4 {
+            width: 100px;
+            height: 100px;
+            top: -45px;
+            left: 260px;
+        }
+
+        .cloud-lump-5 {
+            width: 70px;
+            height: 70px;
+            top: -25px;
+            left: 320px;
+        }
+
+        .cloud-lump-6 {
+            width: 55px;
+            height: 55px;
+            top: 10px;
+            right: 15px;
+            background: #f8f8f8;
+        }
+
+        .cloud-lump-7 {
+            width: 45px;
+            height: 45px;
+            top: 25px;
+            left: -20px;
+            background: #fafafa;
+        }
+
+        /* Sombra inferior suave */
+        .cloud::after {
+            content: '';
+            position: absolute;
+            bottom: -20px;
+            left: 10%;
+            width: 80%;
+            height: 30px;
+            background: radial-gradient(ellipse, rgba(0,0,0,0.3) 0%, transparent 70%);
+            border-radius: 50%;
+            filter: blur(8px);
+            z-index: -1;
+        }
+
+        /* Textura sutil na nuvem */
+        .cloud-texture {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 200px;
+            background: radial-gradient(circle at 30% 40%, rgba(255,255,255,0.9) 0%, rgba(245,245,250,0.95) 100%);
+            pointer-events: none;
+        }
+
+        /* Canvas para as gotas */
+        #rainCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        /* Camada da poça - sofisticada em tons de cinza */
+        .water-layer {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: linear-gradient(180deg, rgba(60,60,70,0.85) 0%, rgba(30,30,35,0.95) 100%);
+            backdrop-filter: blur(4px);
+            transition: height 0.35s cubic-bezier(0.4, 0.2, 0.2, 1);
+            z-index: 15;
+            box-shadow: 0 -5px 30px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.1);
+            border-top: 1px solid rgba(255,255,255,0.2);
+            pointer-events: none;
+        }
+
+        /* Ondulação elegante na superfície */
+        .water-layer::after {
+            content: "";
+            position: absolute;
+            top: -6px;
+            left: 0;
+            width: 100%;
+            height: 8px;
+            background: repeating-linear-gradient(90deg, 
+                rgba(255,255,255,0.3) 0px, 
+                rgba(255,255,255,0.3) 1px,
+                transparent 1px,
+                transparent 12px);
+            filter: blur(1px);
+            animation: ripple 3s linear infinite;
+            opacity: 0.6;
+        }
+
+        @keyframes ripple {
+            0% { background-position-x: 0px; }
+            100% { background-position-x: 30px; }
+        }
+
+        /* Painel de informação elegante */
+        .info-panel {
+            position: absolute;
+            bottom: 28px;
+            right: 28px;
+            background: rgba(20,20,25,0.75);
+            backdrop-filter: blur(12px);
+            padding: 12px 24px;
+            border-radius: 60px;
+            color: #f0f0f0;
+            font-weight: 300;
+            font-size: 0.9rem;
+            z-index: 30;
+            font-family: 'Cormorant Garamond', monospace;
+            letter-spacing: 1px;
+            pointer-events: none;
+            border: 1px solid rgba(255,255,255,0.2);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+
+        .water-level-text {
+            font-size: 1.2rem;
+            font-weight: 500;
+            font-family: monospace;
+            letter-spacing: 0;
+        }
+
+        .instruction {
+            position: absolute;
+            bottom: 28px;
+            left: 28px;
+            background: rgba(20,20,25,0.6);
+            backdrop-filter: blur(8px);
+            padding: 8px 18px;
+            border-radius: 40px;
+            color: #aaa;
+            font-size: 0.7rem;
+            font-weight: 300;
+            z-index: 30;
+            pointer-events: none;
+            font-family: monospace;
+            letter-spacing: 1px;
+            border: 1px solid rgba(255,255,255,0.15);
+        }
+
+        .reset-hint {
+            position: absolute;
+            top: 28px;
+            right: 28px;
+            background: rgba(20,20,25,0.55);
+            backdrop-filter: blur(8px);
+            padding: 6px 16px;
+            border-radius: 40px;
+            color: #ccc;
+            font-size: 0.65rem;
+            font-weight: 300;
+            z-index: 30;
+            pointer-events: none;
+            font-family: monospace;
+            border: 1px solid rgba(255,255,255,0.15);
+        }
+
+        /* Cursor personalizado sutil */
+        .cursor-follower {
+            position: fixed;
+            width: 20px;
+            height: 20px;
+            border: 1px solid rgba(255,255,255,0.5);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 999;
+            transition: transform 0.1s ease;
+            transform: translate(-50%, -50%);
+            backdrop-filter: blur(2px);
+        }
+
+        @media (max-width: 600px) {
+            .cloud { transform: scale(0.7); }
+            .info-panel { font-size: 0.7rem; bottom: 16px; right: 16px; padding: 8px 16px;}
+            .reset-hint { font-size: 0.55rem; top: 16px; right: 16px; }
+            .instruction { font-size: 0.6rem; bottom: 16px; left: 16px; }
+            .cursor-follower { display: none; }
+        }
+    </style>
+</head>
+<body>
+<div class="scene">
+    <div class="cloud-container" id="cloudContainer">
+        <div class="cloud">
+            <div class="cloud-texture"></div>
+            <div class="cloud-lump cloud-lump-1"></div>
+            <div class="cloud-lump cloud-lump-2"></div>
+            <div class="cloud-lump cloud-lump-3"></div>
+            <div class="cloud-lump cloud-lump-4"></div>
+            <div class="cloud-lump cloud-lump-5"></div>
+            <div class="cloud-lump cloud-lump-6"></div>
+            <div class="cloud-lump cloud-lump-7"></div>
+        </div>
+    </div>
+    <canvas id="rainCanvas"></canvas>
+    <div class="water-layer" id="waterLayer"></div>
+    <div class="info-panel">
+        <span>⚫ POÇA DE SOMBRAS — </span>
+        <span id="waterPercent" class="water-level-text">0%</span>
+    </div>
+    <div class="instruction">
+        ✦  caracteres caem da nuvem  ✦  mova o mouse para guiar a nuvem  ✦
+    </div>
+    <div class="reset-hint">
+        ◇ CLIQUE NA NUVEM PARA PURIFICAR ◇
+    </div>
+    <div class="cursor-follower"></div>
+</div>
+
+<script>
+    (function() {
+        // ---------- CONFIGURAÇÃO PRETO E BRANCO SOFISTICADA ----------
+        const canvas = document.getElementById('rainCanvas');
+        const ctx = canvas.getContext('2d');
+        const waterLayer = document.getElementById('waterLayer');
+        const waterPercentSpan = document.getElementById('waterPercent');
+        const cloudContainer = document.getElementById('cloudContainer');
+        
+        // Caracteres: letras e números, tipografia elegante
+        const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        const numbers = '0123456789';
+        const fullCharSet = (letters + letters.toLowerCase() + numbers).split('');
+        
+        // Adiciona alguns símbolos minimalistas
+        const elegantSymbols = ['†', '§', '¶', '∞', '∴', '∵', '∼', '∝', '✧', '◇'];
+        const allCharacters = [...fullCharSet, ...elegantSymbols];
+        
+        // Partículas (gotas)
+        let droplets = [];
+        let animationId = null;
+        
+        // Dimensões
+        let canvasWidth = window.innerWidth;
+        let canvasHeight = window.innerHeight;
+        
+        // Posição da nuvem - controle por mouse
+        let cloudX = canvasWidth / 2;
+        let targetCloudX = canvasWidth / 2;
+        let cloudBaseY = canvasHeight * 0.09;
+        
+        // Limites para movimento da nuvem (não sai da tela)
+        let cloudMinX = 0;
+        let cloudMaxX = canvasWidth;
+        let cloudWidth = 380; // largura aproximada da nuvem
+        
+        // Nível da água
+        let waterHeight = 0;
+        let targetWaterHeight = 0;
+        let effectiveMaxWater = 0;
+        
+        // AUMENTO POR GOTA - bem sutil para encher devagar
+        const WATER_RISE_PER_DROP = 0.38;
+        
+        // Efeitos de "alma" / fumacinha quando a letra toca o chão
+        let spirits = [];
+        
+        // Controle de spawn lento e elegante
+        let lastSpawnFrame = 0;
+        
+        // Suavização do movimento da nuvem
+        let currentCloudX = canvasWidth / 2;
+        
+        // ---------- FUNÇÕES ----------
+        function resizeCanvas() {
+            canvasWidth = window.innerWidth;
+            canvasHeight = window.innerHeight;
+            canvas.width = canvasWidth;
+            canvas.height = canvasHeight;
+            
+            effectiveMaxWater = canvasHeight * 0.78;
+            if(targetWaterHeight > effectiveMaxWater) targetWaterHeight = effectiveMaxWater;
+            if(waterHeight > effectiveMaxWater) waterHeight = effectiveMaxWater;
+            
+            // Atualizar limites da nuvem
+            cloudMinX = cloudWidth / 2;
+            cloudMaxX = canvasWidth - cloudWidth / 2;
+            
+            // Manter nuvem dentro dos limites
+            targetCloudX = Math.min(cloudMaxX, Math.max(cloudMinX, targetCloudX));
+            currentCloudX = targetCloudX;
+            cloudX = targetCloudX;
+            
+            updateWaterDisplay();
+            updateCloudPosition();
+        }
+        
+        function updateCloudPosition() {
+            if (cloudContainer) {
+                cloudContainer.style.transform = `translateX(${cloudX - canvasWidth/2}px)`;
+            }
+        }
+        
+        function updateWaterDisplay() {
+            let currentH = Math.min(waterHeight, effectiveMaxWater);
+            waterLayer.style.height = currentH + 'px';
+            let percent = (currentH / effectiveMaxWater) * 100;
+            percent = Math.min(100, Math.max(0, percent));
+            waterPercentSpan.innerText = Math.floor(percent) + '%';
+            
+            // Gradiente em preto e branco com maior intensidade conforme sobe
+            const intensity = Math.min(0.95, 0.6 + (percent / 100) * 0.35);
+            waterLayer.style.background = `linear-gradient(180deg, 
+                rgba(70,70,80,${intensity}) 0%, 
+                rgba(25,25,30,${intensity + 0.1}) 100%)`;
+        }
+        
+        function smoothWaterLevel() {
+            const diff = targetWaterHeight - waterHeight;
+            if(Math.abs(diff) < 0.15) {
+                waterHeight = targetWaterHeight;
+            } else {
+                waterHeight += diff * 0.06;
+            }
+            if(waterHeight < 0) waterHeight = 0;
+            if(waterHeight > effectiveMaxWater) waterHeight = effectiveMaxWater;
+            updateWaterDisplay();
+        }
+        
+        // Suavização do movimento da nuvem
+        function smoothCloudMovement() {
+            const diff = targetCloudX - currentCloudX;
+            if (Math.abs(diff) < 0.5) {
+                currentCloudX = targetCloudX;
+            } else {
+                currentCloudX += diff * 0.12;
+            }
+            cloudX = currentCloudX;
+            updateCloudPosition();
+        }
+        
+        // Cria uma "alma" / fumacinha que mostra a letra que caiu e sobe lentamente
+        function createSpirit(x, y, character) {
+            spirits.push({
+                x: x,
+                y: y - 5,
+                char: character,
+                life: 1.0,
+                size: 18,
+                vy: -0.8,
+                vx: (Math.random() - 0.5) * 0.4,
+                alpha: 0.85,
+                rotation: Math.random() * Math.PI * 2
+            });
+        }
+        
+        // Gota atinge o chão
+        function onDropHitGround(dropX, dropY, character) {
+            // Aumenta o nível da poça
+            let newTarget = targetWaterHeight + WATER_RISE_PER_DROP;
+            if(newTarget > effectiveMaxWater) newTarget = effectiveMaxWater;
+            targetWaterHeight = newTarget;
+            
+            // Cria o efeito de alma/fumacinha mostrando a letra que caiu
+            createSpirit(dropX, dropY, character);
+            
+            // Adiciona pequenos anéis de fumaça
+            for(let i = 0; i < 3; i++) {
+                spirits.push({
+                    x: dropX + (Math.random() - 0.5) * 12,
+                    y: dropY - 2 + Math.random() * 6,
+                    char: i === 0 ? character : '·',
+                    life: 0.6 + Math.random() * 0.3,
+                    size: 10 + Math.random() * 8,
+                    vy: -0.5 - Math.random() * 0.7,
+                    vx: (Math.random() - 0.5) * 0.6,
+                    alpha: 0.5,
+                    rotation: Math.random() * Math.PI * 2
+                });
+            }
+        }
+        
+        // Spawn de gota - agora segue a posição da nuvem em tempo real
+        function spawnDrop() {
+            const cloudWidthRange = 300;
+            const minX = cloudX - cloudWidthRange/2;
+            const maxX = cloudX + cloudWidthRange/2;
+            const x = minX + Math.random() * (maxX - minX);
+            const yStart = cloudBaseY + 58 + Math.random() * 22;
+            
+            const randomChar = allCharacters[Math.floor(Math.random() * allCharacters.length)];
+            
+            // Velocidade lenta e fluida
+            const speedY = 1.2 + Math.random() * 1.1;
+            const speedX = (Math.random() - 0.5) * 0.45;
+            
+            droplets.push({
+                x: x,
+                y: yStart,
+                char: randomChar,
+                speedY: speedY,
+                speedX: speedX,
+                size: 20 + Math.random() * 8,
+                active: true,
+                grav: 0.035,
+                maxSpeed: 4.2
+            });
+        }
+        
+        // Desenhar gotas (brancas com brilho sutil)
+        function drawDroplets() {
+            if(!ctx) return;
+            ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+            
+            for(let i = 0; i < droplets.length; i++) {
+                const d = droplets[i];
+                if(!d.active) continue;
+                
+                ctx.save();
+                ctx.shadowColor = "rgba(255,255,255,0.5)";
+                ctx.shadowBlur = 12;
+                ctx.font = `${d.size}px "Cormorant Garamond", "Times New Roman", "Playfair Display", serif`;
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                
+                const gradient = ctx.createLinearGradient(d.x-4, d.y-4, d.x+4, d.y+6);
+                gradient.addColorStop(0, '#ffffff');
+                gradient.addColorStop(1, '#e0e0e0');
+                ctx.fillStyle = gradient;
+                
+                ctx.shadowBlur = 14;
+                ctx.fillText(d.char, d.x, d.y);
+                
+                ctx.shadowBlur = 6;
+                ctx.fillStyle = "#ffffff";
+                ctx.fillText(d.char, d.x-0.5, d.y-0.5);
+                ctx.fillStyle = gradient;
+                ctx.fillText(d.char, d.x, d.y);
+                ctx.restore();
+                
+                ctx.beginPath();
+                ctx.ellipse(d.x, d.y + d.size*0.25, d.size*0.2, d.size*0.35, 0, 0, Math.PI*2);
+                ctx.fillStyle = "rgba(255,255,255,0.2)";
+                ctx.fill();
+            }
+        }
+        
+        // Desenha as almas (fumacinha com a letra visível)
+        function drawSpirits() {
+            for(let i = 0; i < spirits.length; i++) {
+                const s = spirits[i];
+                if(s.life <= 0) {
+                    spirits.splice(i,1);
+                    i--;
+                    continue;
+                }
+                
+                ctx.save();
+                ctx.globalAlpha = s.alpha * s.life;
+                
+                // Efeito de fumaça
+                const smokeRadius = (1 - s.life) * 18 + 8;
+                for(let r = 0; r < 3; r++) {
+                    ctx.beginPath();
+                    ctx.arc(s.x + (Math.sin(Date.now() * 0.003 + i) * 2), 
+                             s.y - (1 - s.life) * 12 + r * 3, 
+                             smokeRadius - r * 3, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(180,180,200,${0.2 * s.life * (1 - r * 0.3)})`;
+                    ctx.fill();
+                }
+                
+                // A letra da alma (bem visível)
+                ctx.shadowBlur = 12;
+                ctx.shadowColor = "rgba(255,255,255,0.6)";
+                ctx.font = `${Math.max(14, s.size * s.life + 4)}px "Cormorant Garamond", "Times New Roman", serif`;
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillStyle = `rgba(255,255,245,${0.95 * s.life})`;
+                ctx.fillText(s.char, s.x, s.y - (1 - s.life) * 10);
+                
+                ctx.fillStyle = `rgba(200,200,210,${0.6 * s.life})`;
+                ctx.fillText(s.char, s.x + 1, s.y - (1 - s.life) * 10 - 1);
+                
+                ctx.restore();
+                
+                s.x += s.vx;
+                s.y += s.vy;
+                s.vy += 0.02;
+                s.life -= 0.008;
+                s.alpha = s.life * 0.9;
+                
+                if(s.y + 30 < 0) s.life = 0;
+            }
+        }
+        
+        // Física das gotas
+        function updateDroplets() {
+            const currentWaterSurfaceY = canvasHeight - waterHeight;
+            
+            for(let i = 0; i < droplets.length; i++) {
+                const d = droplets[i];
+                if(!d.active) continue;
+                
+                d.x += d.speedX;
+                d.y += d.speedY;
+                d.speedY += d.grav;
+                if(d.speedY > d.maxSpeed) d.speedY = d.maxSpeed;
+                
+                let hitGround = false;
+                if(d.y + d.size/2 >= currentWaterSurfaceY && currentWaterSurfaceY < canvasHeight) {
+                    hitGround = true;
+                }
+                if(d.y + d.size/2 >= canvasHeight) {
+                    hitGround = true;
+                }
+                
+                if(hitGround) {
+                    onDropHitGround(d.x, d.y, d.char);
+                    droplets.splice(i,1);
+                    i--;
+                    continue;
+                }
+                
+                if(d.x + 80 < 0 || d.x - 80 > canvasWidth || d.y - 120 > canvasHeight) {
+                    droplets.splice(i,1);
+                    i--;
+                    continue;
+                }
+            }
+        }
+        
+        // Spawn controlado
+        function manageSpawning(now) {
+            if(!lastSpawnFrame) lastSpawnFrame = now;
+            const spawnInterval = 210 + Math.random() * 140;
+            if(now - lastSpawnFrame > spawnInterval) {
+                if(droplets.length < 200) {
+                    spawnDrop();
+                }
+                lastSpawnFrame = now;
+            }
+        }
+        
+        // Movimento da nuvem com o mouse
+        function handleMouseMove(e) {
+            const mouseX = e.clientX;
+            // Calcular posição alvo da nuvem baseada no mouse (centralizada no ponteiro)
+            let newX = mouseX;
+            // Aplicar limites
+            newX = Math.min(cloudMaxX, Math.max(cloudMinX, newX));
+            targetCloudX = newX;
+        }
+        
+        // Touch para dispositivos móveis
+        function handleTouchMove(e) {
+            if (e.touches.length > 0) {
+                const touchX = e.touches[0].clientX;
+                let newX = touchX;
+                newX = Math.min(cloudMaxX, Math.max(cloudMinX, newX));
+                targetCloudX = newX;
+            }
+        }
+        
+        // Reset elegante da poça
+        function resetWaterLevel() {
+            targetWaterHeight = 0;
+            waterHeight = 0;
+            updateWaterDisplay();
+            droplets = [];
+            
+            for(let i = 0; i < 24; i++) {
+                setTimeout(() => {
+                    spirits.push({
+                        x: cloudX + (Math.random() - 0.5) * 200,
+                        y: canvasHeight - 30 + Math.random() * 40,
+                        char: '✧',
+                        life: 0.9,
+                        size: 14,
+                        vy: -0.6 - Math.random() * 0.8,
+                        vx: (Math.random() - 0.5) * 0.8,
+                        alpha: 0.7,
+                        rotation: 0
+                    });
+                }, i * 20);
+            }
+            
+            const cloudElem = document.querySelector('.cloud');
+            if(cloudElem) {
+                cloudElem.style.transform = 'scale(0.98)';
+                setTimeout(() => { cloudElem.style.transform = ''; }, 200);
+            }
+        }
+        
+        // Evento de clique na nuvem
+        if(cloudContainer) {
+            cloudContainer.style.pointerEvents = 'auto';
+            cloudContainer.addEventListener('click', (e) => {
+                e.stopPropagation();
+                resetWaterLevel();
+            });
+        }
+        
+        // Cursor personalizado
+        const cursorFollower = document.querySelector('.cursor-follower');
+        if(cursorFollower) {
+            document.addEventListener('mousemove', (e) => {
+                cursorFollower.style.left = e.clientX + 'px';
+                cursorFollower.style.top = e.clientY + 'px';
+            });
+        }
+        
+        // Animação principal
+        function animate(timestamp) {
+            if(!canvas.isConnected) return;
+            manageSpawning(timestamp);
+            updateDroplets();
+            smoothWaterLevel();
+            smoothCloudMovement();
+            drawDroplets();
+            drawSpirits();
+            
+            // Efeito de brilho na nuvem conforme poça sobe
+            const waterPercentVal = (waterHeight / effectiveMaxWater);
+            const cloudElem = document.querySelector('.cloud');
+            if(cloudElem) {
+                const opacity = 1 - (waterPercentVal * 0.12);
+                cloudElem.style.opacity = opacity;
+            }
+            
+            animationId = requestAnimationFrame(animate);
+        }
+        
+        function handleResize() {
+            resizeCanvas();
+            if(targetWaterHeight > effectiveMaxWater) targetWaterHeight = effectiveMaxWater;
+            if(waterHeight > effectiveMaxWater) waterHeight = effectiveMaxWater;
+            
+            // Recalcular limites após resize
+            cloudMinX = cloudWidth / 2;
+            cloudMaxX = canvasWidth - cloudWidth / 2;
+            targetCloudX = Math.min(cloudMaxX, Math.max(cloudMinX, targetCloudX));
+            
+            updateWaterDisplay();
+        }
+        
+        // Inicialização
+        function init() {
+            resizeCanvas();
+            waterHeight = 0;
+            targetWaterHeight = 0;
+            updateWaterDisplay();
+            
+            // Configurar eventos de mouse
+            window.addEventListener('mousemove', handleMouseMove);
+            window.addEventListener('touchmove', handleTouchMove);
+            
+            // Gotas iniciais
+            for(let i = 0; i < 5; i++) {
+                setTimeout(() => spawnDrop(), i * 180);
+            }
+            
+            animationId = requestAnimationFrame(animate);
+            window.addEventListener('resize', handleResize);
+        }
+        
+        init();
+        
+        window.addEventListener('beforeunload', ()=>{
+            if(animationId) cancelAnimationFrame(animationId);
+            window.removeEventListener('mousemove', handleMouseMove);
+            window.removeEventListener('touchmove', handleTouchMove);
+        });
+    })();
+</script>
+</body>
+</html>
